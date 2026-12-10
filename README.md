@@ -56,8 +56,8 @@ Warnings come from deterministic, tested code. AI is used for reading messy pack
 
 ## Install on your phone
 
-- **Web app (iPhone & Android):** open **https://rtugracakir.github.io/kutu/** → Share → *Add to Home Screen*. It opens full-screen with its own icon.
-- **Android app:** download **Kutu.apk** from the [latest release](https://github.com/rtugracakir/kutu/releases/latest) and open it (allow "install unknown apps" when asked).
+- **Web app (iPhone & Android):** open **https://rtugracakir.github.io/PillPal/** → Share → *Add to Home Screen*. It opens full-screen with its own icon.
+- **Android app:** download **Kutu.apk** from the [latest release](https://github.com/rtugracakir/PillPal/releases/latest) and open it (allow "install unknown apps" when asked).
 
 Both are built automatically by GitHub Actions on every push. They run without a server: openFDA is called straight from the phone. For photo recognition and plain-language explanations, paste your own Anthropic API key in *Settings*. It's stored only on the device.
 
