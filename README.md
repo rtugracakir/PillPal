@@ -2,7 +2,7 @@
 
 <p align="center"><img src="docs/demo.gif" alt="Kutu demo: today view, cabinet, FDA-sourced warnings, what can I take, family QR and doctor report" width="100%"></p>
 
-<p align="center"><b><a href="https://rtugracakir.github.io/PillPal/">Open the app</a></b> · <a href="https://github.com/rtugracakir/PillPal/releases/latest">Android APK</a></p>
+<p align="center"><b><a href="https://rtugracakir.github.io/PillPal/">Open the app</a></b> · <a href="https://github.com/rtugracakir/PillPal/releases/latest">Android APK</a> · <a href="docs/Kutu-demo.mp4">▶ Watch the narrated video</a></p>
 
 **Photograph your medicine boxes. Kutu tells you what's safe to take, what clashes, and what has expired. Every warning shows the exact sentence from the official FDA label it came from.**
 
