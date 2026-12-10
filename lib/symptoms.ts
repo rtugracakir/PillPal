@@ -21,7 +21,7 @@ const PAIN = ["minor aches and pains", "aches and pains", "pain"];
 
 export const SYMPTOMS: SymptomRule[] = [
   { match: /boğaz|bogaz|throat/i, terms: ["sore throat", "throat"], general: PAIN },
-  { match: /baş ?ağr|bas ?agr|başım|headache|migren|migraine/i, terms: ["headache", "migraine"], general: PAIN },
+  { match: /baş ?ağr|bas ?agr|başım|head ?ache|headache|my head|head hurts|migren|migraine/i, terms: ["headache", "migraine"], general: PAIN },
   { match: /ateş|ates|fever|temperature/i, terms: ["fever", "fever reducer", "reduces fever"] },
   { match: /öksür|oksur|cough/i, terms: ["cough"] },
   { match: /burun ?akı|hapşır|hapsir|runny nose|sneez/i, terms: ["runny nose", "sneezing", "rhinorrhea"] },
