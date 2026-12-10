@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { normalizeIngredient } from "@/lib/interactions";
-import { SECTION_KEYS, type DrugLabel, type SectionKey } from "@/lib/types";
+import { LABEL_VERSION, SECTION_KEYS, type DrugLabel, type SectionKey } from "@/lib/types";
 
 // Looks up the official FDA label for one active ingredient via openFDA.
 // https://open.fda.gov/apis/drug/label/
@@ -12,6 +12,7 @@ type OpenFdaLabel = Record<string, unknown> & {
     generic_name?: string[];
     brand_name?: string[];
     substance_name?: string[];
+    product_type?: string[];
     pharm_class_epc?: string[];
     pharm_class_moa?: string[];
   };
@@ -73,7 +74,31 @@ export async function GET(req: Request) {
         const v = joinSection(hit[k]);
         if (v) label.sections[k as SectionKey] = v;
       }
+      // What the medicine is for. Prescription labels often describe uses differently
+      // from over-the-counter ones ("Uses: temporarily relieves sore throat…"), so we
+      // also look up an OTC label for the same ingredient and keep both.
+      const rx = (hit.openfda?.product_type ?? []).some((t) => /PRESCRIPTION/i.test(t));
+      const uses: string[] = [];
+      const own = joinSection(hit.indications_and_usage) ?? joinSection(hit.purpose);
+      if (own) uses.push(own.slice(0, 3000));
+      let otc = !rx;
+      if (rx) {
+        const otcHit =
+          (await query(`openfda.generic_name.exact:"${up}" AND openfda.product_type:"HUMAN OTC DRUG"`).catch(() => null)) ??
+          null;
+        if (otcHit) {
+          otc = true;
+          const p = [joinSection(otcHit.purpose), joinSection(otcHit.indications_and_usage)].filter(Boolean).join(" ");
+          if (p) uses.push(p.slice(0, 2000));
+        }
+      } else {
+        const p = joinSection(hit.purpose);
+        if (p && own !== p) uses.unshift(p.slice(0, 300));
+      }
+      label.uses = uses.join(" \n ");
+      label.otc = otc;
     }
+    label.v = LABEL_VERSION;
     return NextResponse.json(label, { headers: { "Cache-Control": "public, s-maxage=604800" } });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 502 });

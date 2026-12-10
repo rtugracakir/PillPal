@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AddMed from "./AddMed";
+import AskView from "./AskView";
 import { Icon } from "./Icons";
 import { DEMO_MEDS, buildIcs, download, nowHHMM, todayKey, useStored } from "@/lib/client";
 import { findInteractions, normalizeIngredient } from "@/lib/interactions";
 import { dict, type Lang, type T } from "@/lib/i18n";
-import type { DrugLabel, Explanation, Finding, Medication } from "@/lib/types";
+import { LABEL_VERSION, type DrugLabel, type Explanation, type Finding, type Medication } from "@/lib/types";
 
-type Tab = "today" | "meds" | "safety" | "report";
+type Tab = "today" | "ask" | "meds" | "safety" | "report";
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 export default function App() {
@@ -71,7 +72,7 @@ export default function App() {
     if (!medsReady) return;
     for (const ing of ingredients) {
       const l = labels[ing];
-      if (!l || Date.now() - l.fetchedAt > WEEK) fetchLabel(ing);
+      if (!l || Date.now() - l.fetchedAt > WEEK || (l.found && l.v !== LABEL_VERSION)) fetchLabel(ing);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ingredients, medsReady]);
@@ -197,6 +198,9 @@ export default function App() {
           onDemo={() => setMeds(DEMO_MEDS())}
         />
       )}
+      {tab === "ask" && (
+        <AskView t={t} lang={lang} meds={meds} labels={labels} findings={findings} explanations={explanations} takenToday={takenToday} />
+      )}
       {tab === "meds" && (
         <MedsView
           t={t}
@@ -238,6 +242,7 @@ export default function App() {
           {(
             [
               ["today", "today", t.tabToday],
+              ["ask", "chat", t.tabAsk],
               ["meds", "pill", t.tabMeds],
               ["safety", "shield", t.tabSafety],
               ["report", "doc", t.tabReport],

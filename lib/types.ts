@@ -34,7 +34,14 @@ export interface DrugLabel {
   setId?: string;
   effectiveTime?: string;
   fetchedAt: number;
+  /** "Indications and usage" / "Uses" / "Purpose" text: what the medicine is for. */
+  uses?: string;
+  /** True if the ingredient is sold over the counter in the US. */
+  otc?: boolean;
+  v?: number;
 }
+
+export const LABEL_VERSION = 2;
 
 export interface Medication {
   id: string;
@@ -83,4 +90,25 @@ export interface IdentifiedMed {
   strength?: string;
   form?: string;
   confidence?: "high" | "medium" | "low";
+}
+
+export type Verdict = "suitable" | "caution" | "avoid" | "not_for_this";
+
+export interface AdviceOption {
+  medId: string;
+  verdict: Verdict;
+  reason: string;
+  /** Sentence from the label's uses section that supports the match. */
+  labelQuote?: string;
+  /** Interaction notes with the user's other medicines. */
+  cautions?: string[];
+}
+
+export interface Advice {
+  urgent: boolean;
+  redFlags: string[];
+  summary: string;
+  options: AdviceOption[];
+  seeDoctorIf: string[];
+  ai: boolean;
 }

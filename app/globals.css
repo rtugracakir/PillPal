@@ -103,10 +103,12 @@ label.field > span { display: block; font-size: 13px; font-weight: 600; color: v
 .finding { border-left: 5px solid var(--low); }
 .finding.high { border-left-color: var(--high); }
 .finding.moderate { border-left-color: var(--mod); }
+.finding.ok { border-left-color: var(--ok); }
 .sev { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 6px; }
 .sev.high { background: var(--high-soft); color: var(--high); }
 .sev.moderate { background: var(--mod-soft); color: var(--mod); }
 .sev.low { background: var(--low-soft); color: var(--low); }
+.sev.ok { background: var(--ok-soft); color: var(--ok); }
 .finding h3 { margin: 8px 0 4px; font-size: 18px; }
 .pair { font-weight: 600; color: var(--muted); font-size: 14px; }
 .todo { background: #f7f6f2; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 15px; }
@@ -126,7 +128,7 @@ label.field > span { display: block; font-size: 13px; font-weight: 600; color: v
 
 /* Bottom nav */
 .nav { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 20; }
-.nav-inner { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
+.nav-inner { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
 .nav button { background: none; border: none; padding: 10px 0 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--muted); position: relative; }
 .nav button.on { color: var(--brand); }
 .nav .dot { position: absolute; top: 6px; left: calc(50% + 8px); min-width: 18px; height: 18px; border-radius: 99px; background: var(--high); color: #fff; font-size: 11px; display: grid; place-items: center; padding: 0 5px; }
