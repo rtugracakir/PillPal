@@ -53,6 +53,8 @@ export interface Medication {
   /** Daily dose times, "HH:MM". */
   times: string[];
   notes?: string;
+  /** Expiry date as "YYYY-MM" (medicine is good until the end of that month). */
+  expires?: string;
   addedAt: number;
 }
 
@@ -89,6 +91,7 @@ export interface IdentifiedMed {
   ingredients: string[];
   strength?: string;
   form?: string;
+  expires?: string;
   confidence?: "high" | "medium" | "low";
 }
 

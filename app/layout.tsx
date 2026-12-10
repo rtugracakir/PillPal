@@ -2,11 +2,11 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "PillPal: medication safety assistant",
-  description: "Snap a photo of a medicine box, check interactions against official FDA label data, get reminders and a doctor-ready summary.",
+  title: "Kutu: your medicine cabinet, with sources",
+  description: "Photograph your medicine boxes. Kutu checks them against official FDA labels, shows the source for every warning, tracks expiry dates and helps families care for each other.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg", apple: "/icon-192.png" },
-  appleWebApp: { capable: true, title: "PillPal", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Kutu", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

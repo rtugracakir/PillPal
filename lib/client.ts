@@ -64,20 +64,20 @@ export function buildIcs(meds: Medication[], titleFor: (name: string) => string)
   const d = new Date();
   const date = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PillPal//EN", "CALSCALE:GREGORIAN"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Kutu//EN", "CALSCALE:GREGORIAN"];
   for (const m of meds) {
     for (const t of m.times) {
       const [hh, mm] = t.split(":");
       const desc = [m.strength, m.notes].filter(Boolean).join(" · ");
       lines.push(
         "BEGIN:VEVENT",
-        `UID:${m.id}-${hh}${mm}@pillpal`,
+        `UID:${m.id}-${hh}${mm}@kutu`,
         `DTSTAMP:${stamp}`,
         `DTSTART:${date}T${hh}${mm}00`,
         "DURATION:PT10M",
         "RRULE:FREQ=DAILY",
         `SUMMARY:${icsEscape(titleFor(m.name))}`,
-        `DESCRIPTION:${icsEscape(desc || "PillPal")}`,
+        `DESCRIPTION:${icsEscape(desc || "Kutu")}`,
         "BEGIN:VALARM",
         "ACTION:DISPLAY",
         `DESCRIPTION:${icsEscape(titleFor(m.name))}`,
@@ -102,9 +102,14 @@ export function download(filename: string, content: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-export const DEMO_MEDS = (): Medication[] => [
-  { id: uid(), name: "Coumadin 5 mg", ingredients: ["warfarin"], strength: "5 mg", form: "tablet", times: ["20:00"], notes: "Blood thinner", addedAt: Date.now() },
-  { id: uid(), name: "Zoloft 50 mg", ingredients: ["sertraline"], strength: "50 mg", form: "tablet", times: ["08:00"], addedAt: Date.now() },
-  { id: uid(), name: "Advil 200 mg", ingredients: ["ibuprofen"], strength: "200 mg", form: "tablet", times: ["13:00"], notes: "For knee pain", addedAt: Date.now() },
-  { id: uid(), name: "Lipitor 20 mg", ingredients: ["atorvastatin"], strength: "20 mg", form: "tablet", times: ["22:00"], addedAt: Date.now() },
-];
+export const DEMO_MEDS = (): Medication[] => {
+  const now = Date.now();
+  return [
+    { id: uid(), name: "Coumadin 5 mg", ingredients: ["warfarin"], strength: "5 mg", form: "tablet", times: ["20:00"], notes: "Blood thinner", expires: "2027-09", addedAt: now },
+    { id: uid(), name: "Zoloft 50 mg", ingredients: ["sertraline"], strength: "50 mg", form: "tablet", times: ["08:00"], expires: "2027-05", addedAt: now },
+    { id: uid(), name: "Lipitor 20 mg", ingredients: ["atorvastatin"], strength: "20 mg", form: "tablet", times: ["22:00"], expires: "2028-01", addedAt: now },
+    { id: uid(), name: "Parol 500 mg", ingredients: ["acetaminophen"], strength: "500 mg", form: "tablet", times: [], expires: "2027-11", addedAt: now },
+    { id: uid(), name: "Advil 200 mg", ingredients: ["ibuprofen"], strength: "200 mg", form: "tablet", times: [], expires: "2027-02", addedAt: now },
+    { id: uid(), name: "Cold & Flu Night", ingredients: ["acetaminophen", "phenylephrine", "doxylamine"], form: "sachet", times: [], expires: "2026-08", addedAt: now },
+  ];
+};

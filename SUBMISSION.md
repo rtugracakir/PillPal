@@ -1,45 +1,51 @@
 # Devpost submission kit
 
 ## Name
-PillPal: Snap, check and remember your medicines
+Kutu: your medicine cabinet, with sources
 
-## Tagline (short)
-Photograph a medicine box and get FDA-backed interaction warnings in plain language, plus reminders and a doctor-ready summary.
+## Tagline
+Photograph your medicine boxes. Kutu tells you what's safe to take, what clashes and what has expired, and shows the official label sentence behind every warning.
 
 ## Track
 Healthcare & Environmental
 
 ## Inspiration
-*(Write your own personal story here. Judges remember it. E.g. "My grandmother takes 7 medicines from 4 different doctors. Last year…")*
+*(Write your own story here. Judges remember it. Example shape: "Last winter my grandmother had a headache and took a pill from the kitchen drawer. It was an ibuprofen. She also takes a blood thinner. Nobody in the family knew that was a problem until her pharmacist told us…")*
 
 ## What it does
-PillPal turns a photo of a medicine box into a checked, organized medication list. It identifies the active ingredients (even from non-US brands), checks every pair of medicines against official FDA drug labels, and shows each warning together with the exact label sentence it came from. AI then explains each warning in plain English or Turkish and suggests what to ask your doctor. PillPal also gives you a daily dose checklist, notifications, calendar reminders and a printable one-page summary for doctor visits. Everything stays on your phone.
+Kutu turns the chaos in a medicine drawer into a checked, organized cabinet. Take one photo of a drawer and it reads every box: name, active ingredients (even foreign brands) and expiry date. It checks every pair of medicines against official FDA drug labels and quotes the exact label sentence behind each warning. It also catches hidden duplicates like two products that both contain paracetamol.
+
+When you feel unwell, you can type or say "my head hurts". Kutu looks only at what you own and shows which medicines list that use on their label. It marks the ones that clash with your daily medicines or have expired, and lists warning signs that need a doctor rather than a pill.
+
+Families can set up a parent's phone with a QR code, and no account or server is involved. Kutu also offers daily dose reminders, calendar export, read-aloud, large text, English and Turkish, and a one-page printable report for the doctor.
 
 ## How we built it
 - Next.js 16 + React 19 + TypeScript, installable as a PWA
-- openFDA Drug Label API as the source of truth for interactions
-- A deterministic interaction engine (TypeScript, unit tested) that searches each label's interactions, contraindications and warnings sections for the other drug's name, brand names and pharmacologic class, using a synonym map (e.g. "Vitamin K Antagonist" → "blood thinners")
-- Claude (Anthropic) vision to read packaging and map brands to generic names, and Claude text to rewrite label excerpts in plain language. The AI never creates warnings, it only explains them.
-- localStorage for privacy, plus .ics generation for calendar reminders
+- openFDA Drug Label API as the single source of truth for warnings and uses
+- A deterministic, unit-tested engine that searches each label's interactions, contraindications, warnings and uses sections, with a class-synonym map (e.g. "Vitamin K Antagonist" → "blood thinners") and an English/Turkish symptom map
+- Claude (Anthropic) vision to read packaging (including multiple boxes and expiry dates) and Claude text to rewrite evidence in plain language. The AI is never the source of a warning and its output is validated against the findings.
+- Web Speech API for voice input and read-aloud
+- CompressionStream + QR codes to share a list through the URL fragment with no backend storage
 
-## Challenges we ran into
-- FDA labels describe interactions inconsistently: sometimes by drug name, sometimes by class ("NSAIDs", "drugs that increase bleeding risk"). We built a class-to-wording synonym map.
-- Brands differ by country. The vision model maps them to US generic names, and the user confirms them before saving.
-- Keeping the AI honest: we send it only the evidence and validate its output against the finding IDs.
+## Challenges
+- FDA labels describe interactions inconsistently (by drug, by class, by effect).
+- Brand names differ by country, so we normalize them to US generic names with user confirmation.
+- Keeping the AI honest: it only sees evidence, and its output is filtered against known IDs.
+- Deciding what's "safe to suggest": we never give doses, never suggest buying anything, and always surface warning signs first.
 
-## Accomplishments we're proud of
+## Accomplishments
 - Every warning is traceable to an official source.
-- Works without an account, and without AI if needed.
-- Bilingual (EN/TR) from day one.
+- Works without an account and without a server database, and degrades gracefully without AI.
+- Built for the person who actually manages the drawer: the caregiver.
 
 ## What we learned
 *(fill in)*
 
 ## What's next
-Max-daily-dose checks, encrypted caregiver sharing, and non-US drug databases.
+Maximum-daily-dose checks across products, local drug databases (e.g. Turkey's TİTCK), and pharmacist review mode.
 
 ## Built with
-nextjs, react, typescript, openfda, anthropic-claude, pwa, vercel
+nextjs, react, typescript, openfda, anthropic-claude, web-speech-api, pwa, vercel
 
 ---
 
@@ -47,12 +53,12 @@ nextjs, react, typescript, openfda, anthropic-claude, pwa, vercel
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00–0:20 | Photo of a real pill organizer / a grandparent's meds (no faces needed) | "1 in 3 older adults takes 5+ medicines. Nobody sees the whole list. PillPal fixes that in one photo." |
-| 0:20–0:55 | Phone: Add medicine → take photo of a real box (e.g. ibuprofen) → confirm screen | "I snap the box. PillPal reads it, even foreign brands, and finds the active ingredient. I confirm and pick when I take it." |
-| 0:55–1:40 | Safety tab: red banner, tap a finding, open "Show FDA label text" | "Instantly: ibuprofen + warfarin, higher bleeding risk. This isn't the AI guessing. Here's the exact sentence from the FDA label, with a link to the full label." |
-| 1:40–2:05 | Switch language to Türkçe | "Explanations work in English and Turkish, for families like mine." |
-| 2:05–2:30 | Today tab: tick doses, enable reminders, Add to calendar | "Daily checklist, notifications, and calendar reminders that work even when the app is closed." |
-| 2:30–2:50 | Report tab → Print / Save as PDF | "Before a doctor visit: one page with everything." |
-| 2:50–3:00 | Logo + GitHub URL | "No account, data stays on your phone. PillPal." |
+| 0:00–0:20 | A real, messy medicine drawer | "Every home has one of these. Half the boxes are expired, two contain the same drug under different names, and grandma takes a blood thinner. Meet Kutu." |
+| 0:20–0:50 | One photo of the drawer → review list with expiry dates → add | "One photo, every box: name, active ingredient, expiry date. Even Turkish brands." |
+| 0:50–1:30 | Safety tab → open a warning → label text + DailyMed link | "Ibuprofen plus warfarin: bleeding risk. This isn't an AI guess. Here's the exact sentence from the FDA label, with a link." |
+| 1:30–2:10 | Ask tab: tap mic, say "Başım ağrıyor" / "My head hurts" → results → Read aloud | "When she has a headache, she just asks. Kutu checks only what's in her cabinet: Parol is fine, but don't combine it with the cold sachet, which has the same ingredient and is expired anyway. Ibuprofen is out because of her blood thinner." |
+| 2:10–2:35 | Cabinet → "Set up a family member's phone" → QR → second phone scans | "I set it up on my phone; she scans once. No account, nothing stored on a server." |
+| 2:35–2:50 | Report → Save as PDF | "Before a doctor visit: one page with everything." |
+| 2:50–3:00 | Logo | "Kutu: your medicine cabinet, with sources." |
 
-Tips: record your phone screen (iOS: Control Center → Screen Recording; Android: Quick settings → Screen record), keep it under 3:00, upload to YouTube as *Unlisted* with embedding allowed.
+Record your phone screen, keep it under 3:00, and upload to YouTube as *Unlisted* with embedding allowed.

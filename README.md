@@ -1,6 +1,8 @@
-# 💊 PillPal
+# 📦 Kutu: your medicine cabinet, with sources
 
-**Snap a photo of a medicine box. PillPal checks it against every other medicine you take using official FDA label data, explains any risks in plain language, reminds you to take your doses, and prints a one-page summary for your doctor.**
+**Photograph your medicine boxes. Kutu tells you what's safe to take, what clashes, and what has expired. Every warning shows the exact sentence from the official FDA label it came from.**
+
+*Kutu* means "box" in Turkish: the thing you photograph.
 
 Built for **GenHacks 2026** · Track: **Healthcare & Environmental**
 
@@ -8,70 +10,70 @@ Built for **GenHacks 2026** · Track: **Healthcare & Environmental**
 
 ## The problem
 
-Many older adults take five or more medicines prescribed by different doctors. Nobody sees the full list, boxes come in different languages and brand names, and interaction warnings are buried in long package inserts. Caregivers (often family members) end up guessing.
+- Older adults often take many medicines prescribed by different doctors, and nobody sees the whole list.
+- Families keep a drawer full of half-used boxes: some expired, some with the same active ingredient under different brand names (e.g. *Parol* and a cold & flu sachet both contain paracetamol).
+- More and more people ask general AI chatbots about their health. But a chatbot doesn't know what's in your cabinet, and it can't show where its answer came from.
 
-## What PillPal does
+## What makes Kutu different
 
-| Feature | How it works |
-|---|---|
-| 📷 **Photo → medicine** | Take a photo of a box, blister or prescription. A vision model reads it and maps any brand from any country (e.g. Turkish *Parol*) to its US generic active ingredient (*acetaminophen*). You confirm before saving. |
-| 🛡️ **Interaction check with evidence** | For every pair of medicines, PillPal searches each drug's **official FDA label** (via openFDA) for the other drug's name, brand names and pharmacologic class (e.g. "NSAIDs", "blood thinners"). Every warning shows the **exact label sentence** it came from, with a link to the full label on DailyMed. |
-| ♻️ **Duplicate detection** | Flags two products with the same active ingredient (a common cause of acetaminophen overdose) and two drugs from the same class. |
-| 🗣️ **Plain-language explanations** | The AI rewrites the label evidence for non-experts (English or Turkish). It's only allowed to explain the evidence it receives, so it doesn't add interactions of its own. |
-| ⏰ **Reminders** | Daily checklist with progress, browser notifications, and a one-tap **.ics export** that puts recurring reminders into Google, Apple or Outlook Calendar so they work even when the app is closed. |
-| 🖨️ **Doctor report** | A printable one-page summary (medicines, schedule, flagged interactions). Save it as a PDF or print it. |
-| 🔒 **Private by design** | No account. All data stays on the device (localStorage), with backup/restore as a JSON file. |
-| 📱 **Installable** | A PWA: "Add to Home Screen" on iOS and Android. |
+| | Typical pill-reminder / cabinet apps | General AI chatbots | **Kutu** |
+|---|---|---|---|
+| Source for each warning | Proprietary database or AI text | None | **Exact FDA label sentence + link** |
+| AI's role | Writes the content | Writes everything | **Only reads boxes & rewrites; never invents a warning** |
+| Knows what you own | ✓ | ✗ | ✓ |
+| "What can I take for…?" from *your* cabinet, filtered by *your* interactions | Rare | ✗ | ✓ |
+| Non-US boxes (e.g. Turkish brands) | Mostly local DB only | ✓ (unverified) | ✓ mapped to US generic, then checked |
+| Sharing with family | Account / cloud | ✗ | **QR code; data lives in the link, no server** |
+| Account required | Usually | Usually | **No** |
 
-### Why it's trustworthy
-The **detection is deterministic**: plain text search over FDA labels, covered by unit tests. AI handles only the parts where it's strongest (reading messy packaging, rewriting in plain language) and is never the source of a warning. Without an AI key the app still works fully; you type names and see the raw label text.
+## Features
 
-## Architecture
+- 📷 **Scan a whole drawer.** One photo, many boxes: names, active ingredients and **expiry dates** read automatically. You confirm before anything is saved.
+- 🛡️ **Interaction check with receipts.** Each pair of medicines is checked against official FDA labels (openFDA) by drug name, brand name and pharmacologic class ("NSAIDs", "blood thinners"…). Every finding quotes the label and links to DailyMed.
+- ♻️ **Hidden duplicates.** Flags two products with the same active ingredient, a common cause of accidental paracetamol overdose.
+- 💬 **"What can I take?"** Type or *say* "my head hurts". Kutu looks only at your own cabinet and shows which medicines' labels list that use. It marks options that clash with your daily medicines or have expired, and lists warning signs that need a doctor (difficulty breathing, can't swallow, very high fever…).
+- ⏰ **Daily doses.** Checklist, browser notifications and calendar export (.ics) so reminders work even when the app is closed.
+- 👨‍👩‍👧 **Set up a parent's phone.** Enter the list on your phone and let them scan a QR code. The list is compressed into the link's `#fragment`, so it never reaches any server.
+- 🔊 **Accessible.** Voice input, read-aloud answers, large-text mode, English and Turkish.
+- 🖨️ **Doctor report.** One printable page: medicines, schedule, expiry and flagged interactions.
+- 🔒 **Private.** No account. Data stays on the device, with JSON backup/restore. Installable as a PWA.
+
+## How it works
 
 ```
-Browser (Next.js PWA, localStorage)
- ├─ /api/identify  → Claude vision: photo/brand name → active ingredients (JSON)
- ├─ /api/label     → openFDA drug label API → trimmed label (cached 7 days)
- ├─ lib/interactions.ts  → pairwise evidence search (runs in the browser)
- └─ /api/explain   → Claude: label excerpts → plain-language title/explanation/what to do
+Phone (Next.js PWA, localStorage)
+ ├─ /api/identify  Claude vision: photo → [{name, ingredients (US generic), strength, expiry}]
+ ├─ /api/label     openFDA label → interactions/warnings/uses sections (cached 7 days)
+ ├─ lib/interactions.ts  deterministic pairwise search over label text (unit tested)
+ ├─ lib/symptoms.ts      symptom (EN/TR) → label "Uses" matching + red-flag detection (unit tested)
+ ├─ /api/explain   Claude: label excerpts → plain language (can't add findings)
+ └─ /api/advise    Claude: refines "what can I take" using only your cabinet + evidence
 ```
 
-- **Frontend:** Next.js 16 (App Router), React 19, TypeScript, hand-written CSS
-- **Data:** [openFDA Drug Label API](https://open.fda.gov/apis/drug/label/)
-- **AI:** Anthropic Claude API (vision + text), called only from the server so the key stays secret
-- **Tests:** Node's built-in test runner (`npm test`)
+Warnings come from deterministic, tested code. AI is used for reading messy packaging and for plain-language wording. Without an API key the app still works: you type names and see label text directly.
 
-## Run it locally
+**Stack:** Next.js 16, React 19, TypeScript, openFDA, Anthropic Claude API, Web Speech API, CompressionStream, `qrcode`.
+
+## Run it
 
 ```bash
-git clone https://github.com/<you>/pillpal.git
-cd pillpal
 npm install
-cp .env.example .env.local     # add your ANTHROPIC_API_KEY
-npm run dev                    # http://localhost:3000
-npm test                       # interaction engine tests
+cp .env.example .env.local   # add ANTHROPIC_API_KEY
+npm run dev                  # http://localhost:3000
+npm test                     # 15 tests: interactions, symptoms, expiry
 ```
 
-Try **"Load demo list"** on the first screen to see warfarin + sertraline + ibuprofen + atorvastatin.
+Tap **"Load demo list"** to see a realistic cabinet: warfarin, sertraline, atorvastatin, Parol, Advil and an expired cold & flu sachet.
 
-## Deploy (free)
+## Deploy
 
-1. Push to GitHub.
-2. Import the repo at [vercel.com/new](https://vercel.com/new).
-3. Add `ANTHROPIC_API_KEY` under *Environment Variables*, then deploy.
-4. Open the URL on your phone → Share → *Add to Home Screen*.
+Push to GitHub → import at vercel.com/new → add `ANTHROPIC_API_KEY` → deploy. Open on a phone → *Add to Home Screen*.
 
-## Limitations & safety
+## Limitations
 
-- PillPal only knows what is written in US FDA labels. Drugs not sold in the US (e.g. metamizole) are reported as "not checked".
-- Text matching can miss interactions described in unusual wording, and can occasionally flag a mention that isn't clinically relevant. Every finding shows its source so a human can judge.
-- It is an information tool, not medical advice. The app says this on first launch and on every report.
-
-## What's next
-
-- Dose-level checks (maximum daily dose of acetaminophen across products)
-- Caregiver sharing (end-to-end encrypted)
-- Local drug databases (e.g. Turkey's TİTCK) for non-US medicines
+- Kutu only knows what US FDA labels say. Ingredients not sold in the US are shown as "not checked".
+- Text matching can miss unusually worded interactions or flag a mention that isn't relevant, so every finding shows its source for a human to judge.
+- Kutu is an information tool, not medical advice. It never gives doses and never tells anyone to stop a prescribed medicine.
 
 ## License
 

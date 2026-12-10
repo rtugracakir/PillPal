@@ -2,19 +2,21 @@ import { NextResponse } from "next/server";
 import { askClaude, extractJson, hasAiKey } from "@/lib/anthropic";
 import { normalizeIngredient } from "@/lib/interactions";
 import type { IdentifiedMed } from "@/lib/types";
+import { normalizeExpiry } from "@/lib/expiry";
 
 // Turns a photo of a medicine box (or a typed brand name from any country)
 // into active ingredients with US generic names, so we can look up FDA labels.
 
 const SYSTEM = `You identify medicines for a medication-safety app.
-Given a photo of medicine packaging, a blister, a prescription, or a typed product name (from any country, in any language), return the medicine(s) shown.
+Given a photo of medicine packaging, a blister, a prescription, a drawer or shelf with SEVERAL boxes, or a typed product name (from any country, in any language), return every distinct medicine you can read (up to 12).
 Rules:
 - "ingredients" must be the ACTIVE ingredients as US generic (USAN) names in lowercase English, without salt forms when a plain name exists (e.g. Turkish "Parol" -> ["acetaminophen"], "Arveles" -> ["dexketoprofen"], "Coraspin" -> ["aspirin"], "Coumadin 5 mg" -> ["warfarin"]).
 - "name" is the product name as printed (brand + strength if visible).
 - "strength" like "500 mg", "form" like "tablet", "capsule", "syrup".
+- "expires": the expiry date printed on the package (EXP, SKT, Son Kullanma Tarihi, Verw. bis…) as "YYYY-MM", or "" if not visible. Never guess it.
 - If you cannot read or are unsure, set confidence "low" and do not guess ingredients you cannot support.
 - If the image is not a medicine, return an empty list.
-Reply with JSON only: {"medications":[{"name":"","ingredients":[""],"strength":"","form":"","confidence":"high|medium|low"}],"note":""}`;
+Reply with JSON only: {"medications":[{"name":"","ingredients":[""],"strength":"","form":"","expires":"","confidence":"high|medium|low"}],"note":""}`;
 
 export async function POST(req: Request) {
   let body: { image?: string; text?: string };
@@ -52,12 +54,12 @@ export async function POST(req: Request) {
   }
 
   try {
-    const reply = await askClaude({ system: SYSTEM, content, maxTokens: 800 });
+    const reply = await askClaude({ system: SYSTEM, content, maxTokens: 1500 });
     const parsed = extractJson<{ medications?: IdentifiedMed[]; note?: string }>(reply);
     const medications = (parsed.medications ?? [])
       .filter((m) => m && m.name && Array.isArray(m.ingredients))
-      .map((m) => ({ ...m, ingredients: m.ingredients.map(normalizeIngredient).filter(Boolean) }))
-      .slice(0, 5);
+      .map((m) => ({ ...m, expires: normalizeExpiry(m.expires), ingredients: m.ingredients.map(normalizeIngredient).filter(Boolean) }))
+      .slice(0, 12);
     return NextResponse.json({ medications, note: parsed.note, ai: true });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 502 });

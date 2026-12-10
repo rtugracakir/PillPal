@@ -170,3 +170,20 @@ label.field > span { display: block; font-size: 13px; font-weight: 600; color: v
   .report { border: none; padding: 0; box-shadow: none; }
   .report .meta input { border: none; }
 }
+
+/* Cabinet, voice, sharing */
+.mic { flex-shrink: 0; width: 46px; height: 46px; }
+.mic.on { background: var(--high); border-color: var(--high); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(180, 35, 24, 0.15); } }
+.pick { gap: 12px; margin-bottom: 8px; padding: 12px 14px; }
+.pick input { width: 22px; height: 22px; accent-color: var(--brand); }
+.pick:not(.on) { opacity: 0.6; }
+.tag.bad { background: var(--high-soft); color: var(--high); }
+.section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 18px 0 8px; }
+.card.expired { border-color: #f2c4bf; }
+.qr { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; width: min(280px, 100%); margin: 8px auto 0; }
+.qr svg { display: block; width: 100%; height: auto; }
+.speak-btn { display: inline-flex; align-items: center; gap: 6px; }
+body.large .shell, body.large .sheet, body.large .nav-inner { zoom: 1.2; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.toggle input { width: 46px; height: 26px; accent-color: var(--brand); }

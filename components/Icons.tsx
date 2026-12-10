@@ -17,6 +17,33 @@ const paths: Record<string, React.ReactNode> = {
       <path d="M8 9.5h8M8 12.5h5" />
     </>
   ),
+  mic: (
+    <>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6" />
+    </>
+  ),
+  speaker: (
+    <>
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+      <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+    </>
+  ),
+  share: (
+    <>
+      <circle cx="17.5" cy="5.5" r="2.5" />
+      <circle cx="6.5" cy="12" r="2.5" />
+      <circle cx="17.5" cy="18.5" r="2.5" />
+      <path d="M8.7 10.8l6.6-4M8.7 13.2l6.6 4" />
+    </>
+  ),
+  family: (
+    <>
+      <circle cx="8" cy="7" r="3" />
+      <circle cx="17" cy="9" r="2.3" />
+      <path d="M3 20c0-3.3 2.2-6 5-6s5 2.7 5 6M13.5 20c.2-2.6 1.6-4.6 3.5-4.6s3.3 2 3.5 4.6" />
+    </>
+  ),
   x: <path d="M6 6l12 12M18 6L6 18" />,
   plus: <path d="M12 5v14M5 12h14" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,

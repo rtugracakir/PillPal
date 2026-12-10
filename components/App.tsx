@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AddMed from "./AddMed";
 import AskView from "./AskView";
+import Share from "./Share";
+import { decodeMeds } from "@/lib/share";
+import { expiryStatus, formatExpiry } from "@/lib/expiry";
 import { Icon } from "./Icons";
 import { DEMO_MEDS, buildIcs, download, nowHHMM, todayKey, useStored } from "@/lib/client";
 import { findInteractions, normalizeIngredient } from "@/lib/interactions";
@@ -13,14 +16,17 @@ type Tab = "today" | "ask" | "meds" | "safety" | "report";
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 export default function App() {
-  const [lang, setLang, langReady] = useStored<Lang>("pillpal.lang", "en");
-  const [accepted, setAccepted, acceptedReady] = useStored<boolean>("pillpal.accepted", false);
-  const [meds, setMeds, medsReady] = useStored<Medication[]>("pillpal.meds", []);
-  const [labels, setLabels] = useStored<Record<string, DrugLabel>>("pillpal.labels", {});
-  const [taken, setTaken] = useStored<Record<string, string[]>>("pillpal.taken", {});
-  const [explanations, setExplanations] = useStored<Record<string, Explanation>>("pillpal.explanations", {});
-  const [patient, setPatient] = useStored<string>("pillpal.patient", "");
-  const [remindersOn, setRemindersOn] = useStored<boolean>("pillpal.reminders", false);
+  const [lang, setLang, langReady] = useStored<Lang>("kutu.lang", "en");
+  const [accepted, setAccepted, acceptedReady] = useStored<boolean>("kutu.accepted", false);
+  const [meds, setMeds, medsReady] = useStored<Medication[]>("kutu.meds", []);
+  const [labels, setLabels] = useStored<Record<string, DrugLabel>>("kutu.labels", {});
+  const [taken, setTaken] = useStored<Record<string, string[]>>("kutu.taken", {});
+  const [explanations, setExplanations] = useStored<Record<string, Explanation>>("kutu.explanations", {});
+  const [patient, setPatient] = useStored<string>("kutu.patient", "");
+  const [remindersOn, setRemindersOn] = useStored<boolean>("kutu.reminders", false);
+  const [largeText, setLargeText] = useStored<boolean>("kutu.large", false);
+  const [incoming, setIncoming] = useState<Medication[] | null>(null);
+  const [sharing, setSharing] = useState(false);
 
   const [tab, setTab] = useState<Tab>("today");
   const [adding, setAdding] = useState(false);
@@ -36,6 +42,19 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+  useEffect(() => {
+    document.body.classList.toggle("large", largeText);
+  }, [largeText]);
+
+  // A family member's list arriving via link / QR code (#import=…)
+  useEffect(() => {
+    const m = location.hash.match(/#import=([A-Za-z0-9_-]+)/);
+    if (!m) return;
+    decodeMeds(m[1])
+      .then((list) => list.length && setIncoming(list))
+      .catch(() => {})
+      .finally(() => history.replaceState(null, "", location.pathname));
+  }, []);
 
   useEffect(() => {
     fetch("/api/status")
@@ -165,6 +184,7 @@ export default function App() {
   }
 
   const highCount = findings.filter((f) => f.severity === "high").length;
+  const expiredCount = meds.filter((m) => expiryStatus(m.expires) === "expired").length;
   const ready = langReady && acceptedReady && medsReady;
 
   if (!ready) return <div className="shell" />;
@@ -175,7 +195,7 @@ export default function App() {
         <div className="brand">
           <img src="/icon.svg" alt="" className="brand-mark" />
           <div>
-            <div className="brand-name">PillPal</div>
+            <div className="brand-name">Kutu</div>
             <div className="brand-tag">{t.appTagline}</div>
           </div>
         </div>
@@ -193,7 +213,9 @@ export default function App() {
           remindersOn={remindersOn}
           enableReminders={enableReminders}
           highCount={highCount}
+          expiredCount={expiredCount}
           goSafety={() => setTab("safety")}
+          goMeds={() => setTab("meds")}
           onAdd={() => setAdding(true)}
           onDemo={() => setMeds(DEMO_MEDS())}
         />
@@ -207,7 +229,9 @@ export default function App() {
           meds={meds}
           labels={labels}
           labelState={labelState}
+          lang={lang}
           onEdit={(m) => setEditing(m)}
+          onShare={() => setSharing(true)}
           onDelete={deleteMed}
           onAdd={() => setAdding(true)}
           onDemo={() => setMeds(DEMO_MEDS())}
@@ -243,7 +267,7 @@ export default function App() {
             [
               ["today", "today", t.tabToday],
               ["ask", "chat", t.tabAsk],
-              ["meds", "pill", t.tabMeds],
+              ["meds", "pill", t.myCabinet],
               ["safety", "shield", t.tabSafety],
               ["report", "doc", t.tabReport],
             ] as [Tab, string, string][]
@@ -270,13 +294,55 @@ export default function App() {
         />
       )}
 
+      {sharing && <Share t={t} meds={meds} onClose={() => setSharing(false)} />}
+
+      {incoming && (
+        <div className="overlay" role="dialog" aria-modal="true">
+          <div className="sheet">
+            <h2>{t.importTitle}</h2>
+            <p>{t.importText(incoming.length)}</p>
+            {incoming.map((m) => (
+              <div key={m.id} className="small" style={{ padding: "6px 0", borderBottom: "1px solid var(--line)" }}>
+                <strong>{m.name}</strong> <span className="muted">· {m.ingredients.join(" + ")}{m.times.length ? ` · ${m.times.join(", ")}` : ""}</span>
+              </div>
+            ))}
+            <div className="stack" style={{ marginTop: 14 }}>
+              <button
+                className="btn primary block"
+                onClick={() => {
+                  setMeds(incoming);
+                  setIncoming(null);
+                  setTab("today");
+                }}
+              >
+                {t.importReplace}
+              </button>
+              {meds.length > 0 && (
+                <button
+                  className="btn block"
+                  onClick={() => {
+                    setMeds((l) => [...l, ...incoming]);
+                    setIncoming(null);
+                  }}
+                >
+                  {t.importMerge}
+                </button>
+              )}
+              <button className="btn ghost block" onClick={() => setIncoming(null)}>
+                {t.cancel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {settingsOpen && (
         <Settings
           t={t}
           lang={lang}
           setLang={setLang}
           onClose={() => setSettingsOpen(false)}
-          onBackup={() => download(`pillpal-backup-${today}.json`, JSON.stringify({ meds, taken, patient }, null, 2), "application/json")}
+          onBackup={() => download(`kutu-backup-${today}.json`, JSON.stringify({ meds, taken, patient }, null, 2), "application/json")}
           onRestore={(data) => {
             if (Array.isArray(data.meds)) setMeds(data.meds);
             if (data.taken) setTaken(data.taken);
@@ -289,6 +355,13 @@ export default function App() {
             setExplanations({});
           }}
           onDisclaimer={() => setAccepted(false)}
+          largeText={largeText}
+          setLargeText={setLargeText}
+          onShare={() => {
+            setSettingsOpen(false);
+            setSharing(true);
+          }}
+          canShare={meds.length > 0}
         />
       )}
 
@@ -347,7 +420,9 @@ function TodayView(props: {
   remindersOn: boolean;
   enableReminders: () => void;
   highCount: number;
+  expiredCount: number;
   goSafety: () => void;
+  goMeds: () => void;
   onAdd: () => void;
   onDemo: () => void;
 }) {
@@ -358,7 +433,7 @@ function TodayView(props: {
     .sort((a, b) => a.time.localeCompare(b.time));
   const done = slots.filter((s) => takenToday.includes(s.key)).length;
   const blocked = typeof Notification !== "undefined" && Notification.permission === "denied";
-  const dateStr = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const dateStr = new Date().toLocaleDateString(document.documentElement.lang === "tr" ? "tr-TR" : "en-US", { weekday: "long", day: "numeric", month: "long" });
 
   if (!meds.length)
     return (
@@ -380,6 +455,16 @@ function TodayView(props: {
           <div>
             <h2>{t.safetyIssues(props.highCount)}</h2>
             <p className="small">{t.tabSafety} →</p>
+          </div>
+        </button>
+      )}
+
+      {props.expiredCount > 0 && (
+        <button className="banner mod" style={{ width: "100%", border: "none", textAlign: "left" }} onClick={props.goMeds}>
+          <Icon name="alert" size={26} />
+          <div>
+            <h2>{t.expiredBanner(props.expiredCount)}</h2>
+            <p className="small">{t.expiredHint}</p>
           </div>
         </button>
       )}
@@ -423,7 +508,7 @@ function TodayView(props: {
             <Icon name="bell" /> {t.enableReminders}
           </button>
         )}
-        <button className="btn block" onClick={() => download("pillpal-reminders.ics", buildIcs(meds, t.reminderTitle), "text/calendar")}>
+        <button className="btn block" onClick={() => download("kutu-reminders.ics", buildIcs(meds, t.reminderTitle), "text/calendar")}>
           <Icon name="cal" /> {t.addToCalendar}
         </button>
         <div className="small muted">{t.calendarHint}</div>
@@ -434,6 +519,7 @@ function TodayView(props: {
 
 function MedsView(props: {
   t: T;
+  lang: Lang;
   meds: Medication[];
   labels: Record<string, DrugLabel>;
   labelState: Record<string, "loading" | "error">;
@@ -441,62 +527,84 @@ function MedsView(props: {
   onDelete: (id: string) => void;
   onAdd: () => void;
   onDemo: () => void;
+  onShare: () => void;
 }) {
   const { t, meds, labels, labelState } = props;
-  return (
-    <>
-      <h1 className="page">{t.tabMeds}</h1>
-      <p className="sub">{t.privacy}</p>
-      {!meds.length && <Empty t={t} onAdd={props.onAdd} onDemo={props.onDemo} />}
-      {meds.map((m) => (
-        <div className="card" key={m.id}>
-          <div className="row" style={{ alignItems: "flex-start" }}>
-            <div className="pill-icon" style={{ color: "var(--brand)" }}>
-              <Icon name="pill" size={24} />
-            </div>
-            <div className="grow">
-              <div className="med-name">{m.name}</div>
-              <div className="small muted">
-                {m.ingredients.join(" + ")}
-                {m.form ? ` · ${m.form}` : ""}
-              </div>
-              <div className="chips" style={{ marginTop: 8 }}>
-                {m.times.map((tm) => (
-                  <span key={tm} className="tag wait">
-                    {tm}
-                  </span>
-                ))}
-                {m.ingredients.map(normalizeIngredient).map((ing) => {
-                  const st = labelState[ing];
-                  const l = labels[ing];
-                  if (st === "loading") return <span key={ing} className="tag wait">{t.labelLoading}</span>;
-                  if (st === "error") return <span key={ing} className="tag warn">{t.labelError}</span>;
-                  if (!l) return null;
-                  return l.found ? (
-                    <span key={ing} className="tag ok" title={ing}>✓ {t.labelFound}</span>
-                  ) : (
-                    <span key={ing} className="tag warn" title={ing}>{t.labelMissing}: {ing}</span>
-                  );
-                })}
-              </div>
-              {m.notes && <div className="small" style={{ marginTop: 6 }}>{m.notes}</div>}
-            </div>
+  const daily = meds.filter((m) => m.times.length > 0);
+  const home = meds.filter((m) => m.times.length === 0);
+
+  const card = (m: Medication) => {
+    const exp = expiryStatus(m.expires);
+    return (
+      <div className={`card ${exp === "expired" ? "expired" : ""}`} key={m.id}>
+        <div className="row" style={{ alignItems: "flex-start" }}>
+          <div className="pill-icon" style={{ color: exp === "expired" ? "var(--high)" : "var(--brand)", background: exp === "expired" ? "var(--high-soft)" : undefined }}>
+            <Icon name="pill" size={24} />
           </div>
-          <div className="row" style={{ justifyContent: "flex-end", marginTop: 6 }}>
-            <button className="btn ghost" onClick={() => props.onEdit(m)}>
-              <Icon name="edit" size={18} /> {t.edit}
-            </button>
-            <button
-              className="btn ghost danger"
-              onClick={() => {
-                if (confirm(`${t.delete}: ${m.name}?`)) props.onDelete(m.id);
-              }}
-            >
-              <Icon name="trash" size={18} /> {t.delete}
-            </button>
+          <div className="grow">
+            <div className="med-name">{m.name}</div>
+            <div className="small muted">
+              {m.ingredients.join(" + ")}
+              {m.form ? ` · ${m.form}` : ""}
+            </div>
+            <div className="chips" style={{ marginTop: 8 }}>
+              {m.times.map((tm) => (
+                <span key={tm} className="tag wait">
+                  {tm}
+                </span>
+              ))}
+              {m.expires && (
+                <span className={`tag ${exp === "expired" ? "bad" : exp === "soon" ? "warn" : "wait"}`}>
+                  {exp === "expired" ? `${t.expired} · ${formatExpiry(m.expires, props.lang)}` : exp === "soon" ? `${t.expiresSoon} · ${formatExpiry(m.expires, props.lang)}` : t.expiresOn(formatExpiry(m.expires, props.lang))}
+                </span>
+              )}
+              {m.ingredients.map(normalizeIngredient).map((ing) => {
+                const st = labelState[ing];
+                const l = labels[ing];
+                if (st === "loading") return <span key={ing} className="tag wait">{t.labelLoading}</span>;
+                if (st === "error") return <span key={ing} className="tag warn">{t.labelError}</span>;
+                if (!l) return null;
+                return l.found ? (
+                  <span key={ing} className="tag ok" title={ing}>✓ FDA: {ing}</span>
+                ) : (
+                  <span key={ing} className="tag warn" title={ing}>{t.labelMissing}: {ing}</span>
+                );
+              })}
+            </div>
+            {m.notes && <div className="small" style={{ marginTop: 6 }}>{m.notes}</div>}
           </div>
         </div>
-      ))}
+        <div className="row" style={{ justifyContent: "flex-end", marginTop: 6 }}>
+          <button className="btn ghost" onClick={() => props.onEdit(m)}>
+            <Icon name="edit" size={18} /> {t.edit}
+          </button>
+          <button
+            className="btn ghost danger"
+            onClick={() => {
+              if (confirm(`${t.delete}: ${m.name}?`)) props.onDelete(m.id);
+            }}
+          >
+            <Icon name="trash" size={18} /> {t.delete}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <h1 className="page">{t.myCabinet}</h1>
+      <p className="sub">{t.privacy}</p>
+      {!meds.length && <Empty t={t} onAdd={props.onAdd} onDemo={props.onDemo} />}
+      {meds.length > 0 && (
+        <button className="btn block" style={{ marginBottom: 6 }} onClick={props.onShare}>
+          <Icon name="family" /> {t.shareTitle}
+        </button>
+      )}
+      {daily.length > 0 && <div className="section-title">{t.dailyMeds} · {daily.length}</div>}
+      {daily.map(card)}
+      {home.length > 0 && <div className="section-title">{t.homeMeds} · {home.length}</div>}
+      {home.map(card)}
     </>
   );
 }
@@ -702,6 +810,7 @@ function ReportView(props: {
                 <th>{t.ingredients}</th>
                 <th>{t.strength}</th>
                 <th>{t.reportSchedule}</th>
+                <th>{t.expires}</th>
                 <th>{t.notes}</th>
               </tr>
             </thead>
@@ -711,7 +820,8 @@ function ReportView(props: {
                   <td><strong>{m.name}</strong></td>
                   <td>{m.ingredients.join(", ")}</td>
                   <td>{[m.strength, m.form].filter(Boolean).join(" ")}</td>
-                  <td>{m.times.join(", ")}</td>
+                  <td>{m.times.length ? m.times.join(", ") : t.asNeeded}</td>
+                  <td>{m.expires ? formatExpiry(m.expires, props.lang) + (expiryStatus(m.expires) === "expired" ? ` (${t.expired})` : "") : ""}</td>
                   <td>{m.notes}</td>
                 </tr>
               ))}
@@ -764,6 +874,10 @@ function Settings(props: {
   onRestore: (d: { meds?: Medication[]; taken?: Record<string, string[]>; patient?: string }) => void;
   onClear: () => void;
   onDisclaimer: () => void;
+  largeText: boolean;
+  setLargeText: (v: boolean) => void;
+  onShare: () => void;
+  canShare: boolean;
 }) {
   const { t } = props;
   const fileRef = useRef<HTMLInputElement>(null);
@@ -785,7 +899,16 @@ function Settings(props: {
               </button>
             ))}
           </div>
+          <label className="toggle" style={{ marginTop: 14 }}>
+            <span>{t.largeText}</span>
+            <input type="checkbox" checked={props.largeText} onChange={(e) => props.setLargeText(e.target.checked)} />
+          </label>
         </div>
+        {props.canShare && (
+          <button className="btn block" style={{ marginBottom: 12 }} onClick={props.onShare}>
+            <Icon name="family" /> {t.shareTitle}
+          </button>
+        )}
         <div className="card stack">
           <p className="small muted" style={{ margin: 0 }}>{t.privacy}</p>
           <button className="btn block" onClick={props.onBackup}>
@@ -832,7 +955,7 @@ function Settings(props: {
           {t.disclaimerTitle}
         </button>
         <p className="small muted" style={{ textAlign: "center" }}>
-          Data: openFDA drug labels (U.S. FDA). PillPal is not affiliated with the FDA.
+          Data: openFDA drug labels (U.S. FDA). Kutu is not affiliated with the FDA.
         </p>
       </div>
     </div>

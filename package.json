@@ -1,5 +1,5 @@
 {
-  "name": "pillpal",
+  "name": "kutu",
   "version": "1.0.0",
   "private": true,
   "description": "Snap a photo of a medicine box, check interactions against official FDA label data, get reminders and a doctor-ready summary.",
@@ -11,11 +11,13 @@
   },
   "dependencies": {
     "next": "^16.0.0",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "typescript": "^5.6.0"

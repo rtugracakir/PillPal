@@ -16,6 +16,7 @@ interface MedIn {
   matched?: string;
   interactions?: string[];
   takenToday?: string[];
+  expired?: boolean;
 }
 
 const SYSTEM = (lang: "en" | "tr") => `You help someone decide which of the medicines they ALREADY HAVE at home may fit a minor symptom, using official FDA label text. You are careful, calm and brief.
@@ -23,7 +24,7 @@ Input: the symptom in the user's words, and their medicines with each one's FDA 
 Rules:
 - Only discuss medicines in the list. Never recommend buying or adding another medicine.
 - A medicine is "suitable" only if its uses text supports the symptom AND it has no important interaction with their other medicines. Quote the supporting phrase from the uses text in "labelQuote" (verbatim, short).
-- Use "caution" if it fits but has an interaction, is prescription-only (then say: only if a doctor prescribed it for this), or a dose was already taken today. Use "avoid" if an interaction makes it a poor choice, explaining in simple words. Use "not_for_this" for medicines that clearly don't treat this symptom; include only ones a person might wrongly reach for (e.g. an antibiotic for a sore throat, which needs a doctor's diagnosis). Omit irrelevant ones.
+- Use "caution" if it fits but has an interaction, is prescription-only (then say: only if a doctor prescribed it for this), or a dose was already taken today. Use "avoid" for any medicine marked expired. Use "avoid" if an interaction makes it a poor choice, explaining in simple words. Use "not_for_this" for medicines that clearly don't treat this symptom; include only ones a person might wrongly reach for (e.g. an antibiotic for a sore throat, which needs a doctor's diagnosis). Omit irrelevant ones.
 - Never give doses, numbers of tablets or schedules: say "follow the package directions or your prescription".
 - Never tell them to stop or change a prescribed medicine.
 - If anything sounds like an emergency or needs a doctor (breathing trouble, chest pain, can't swallow, very high fever, severe or lasting symptoms, symptoms in a baby, pregnancy), set "urgent": true when it is an emergency and list it in "redFlags".
@@ -56,6 +57,7 @@ export async function POST(req: Request) {
     prescriptionOnlyInUS: Boolean(m.rxOnly),
     interactionsWithOtherMeds: (m.interactions ?? []).slice(0, 5),
     dosesTakenToday: m.takenToday ?? [],
+    expired: Boolean(m.expired),
   }));
 
   try {

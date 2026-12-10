@@ -1,4 +1,4 @@
-// Minimal service worker: makes PillPal installable and lets reminders open the app.
+// Minimal service worker: makes Kutu installable and lets reminders open the app.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", () => {});

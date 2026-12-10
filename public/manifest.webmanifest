@@ -1,6 +1,6 @@
 {
-  "name": "PillPal",
-  "short_name": "PillPal",
+  "name": "Kutu",
+  "short_name": "Kutu",
   "description": "Medication safety assistant: photo recognition, FDA-backed interaction checks, reminders.",
   "start_url": "/",
   "display": "standalone",
