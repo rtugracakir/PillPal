@@ -8,6 +8,7 @@ import { useSpeechInput } from "@/lib/speech";
 import type { T } from "@/lib/i18n";
 import type { IdentifiedMed, Medication } from "@/lib/types";
 import { Icon } from "./Icons";
+import { apiFetch } from "@/lib/api";
 
 type Step = "choose" | "loading" | "review" | "confirm";
 
@@ -85,7 +86,7 @@ export default function AddMed({
     setError(null);
     setStep("loading");
     try {
-      const res = await fetch("/api/identify", {
+      const res = await apiFetch("/api/identify", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ...payload, lang }),

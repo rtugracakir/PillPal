@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "./Icons";
+import { apiFetch } from "@/lib/api";
 import { detectRedFlags, matchSymptom } from "@/lib/symptoms";
 import { normalizeIngredient } from "@/lib/interactions";
 import { expiryStatus } from "@/lib/expiry";
@@ -101,7 +102,7 @@ export default function AskView(props: {
     // 2) Refine with AI if the server has a key.
     setLoading(true);
     try {
-      const res = await fetch("/api/advise", {
+      const res = await apiFetch("/api/advise", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -208,6 +209,7 @@ export default function AskView(props: {
                 <div className="grow">
                   <p className="small muted" style={{ marginBottom: 2 }}>“{result.symptom}”</p>
                   <p>{result.summary}</p>
+                  {typeof speechSynthesis !== "undefined" && (
                   <button
                     className="btn ghost speak-btn"
                     style={{ paddingLeft: 0, marginTop: 4 }}
@@ -229,6 +231,7 @@ export default function AskView(props: {
                   >
                     <Icon name="speaker" size={18} /> {reading ? t.stopReading : t.readAloud}
                   </button>
+                  )}
                 </div>
               </div>
 

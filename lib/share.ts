@@ -50,5 +50,7 @@ export async function decodeMeds(code: string): Promise<Medication[]> {
 }
 
 export async function shareLink(meds: Medication[]): Promise<string> {
-  return `${location.origin}/#import=${await encodeMeds(meds)}`;
+  // The Android app runs on a local origin, so shared links point to the public web version.
+  const origin = process.env.NEXT_PUBLIC_SHARE_URL || `${location.origin}${process.env.NEXT_PUBLIC_BASE_PATH || ""}`;
+  return `${origin}/#import=${await encodeMeds(meds)}`;
 }

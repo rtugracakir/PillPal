@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { hasAiKey } from "@/lib/anthropic";
+import { serverAsk } from "@/lib/anthropic";
 
 export async function GET() {
-  return NextResponse.json({ ai: hasAiKey() });
+  return NextResponse.json({ ai: serverAsk() !== null, server: true });
 }

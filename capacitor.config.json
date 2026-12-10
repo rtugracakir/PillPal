@@ -1,0 +1,6 @@
+{
+  "appId": "io.github.rtugracakir.kutu",
+  "appName": "Kutu",
+  "webDir": "out",
+  "android": { "allowMixedContent": false }
+}

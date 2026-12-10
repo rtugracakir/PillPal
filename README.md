@@ -54,6 +54,13 @@ Warnings come from deterministic, tested code. AI is used for reading messy pack
 
 **Stack:** Next.js 16, React 19, TypeScript, openFDA, Anthropic Claude API, Web Speech API, CompressionStream, `qrcode`.
 
+## Install on your phone
+
+- **Web app (iPhone & Android):** open **https://rtugracakir.github.io/kutu/** → Share → *Add to Home Screen*. It opens full-screen with its own icon.
+- **Android app:** download **Kutu.apk** from the [latest release](https://github.com/rtugracakir/kutu/releases/latest) and open it (allow "install unknown apps" when asked).
+
+Both are built automatically by GitHub Actions on every push. They run without a server: openFDA is called straight from the phone. For photo recognition and plain-language explanations, paste your own Anthropic API key in *Settings*. It's stored only on the device.
+
 ## Run it
 
 ```bash
@@ -65,9 +72,11 @@ npm test                     # 15 tests: interactions, symptoms, expiry
 
 Tap **"Load demo list"** to see a realistic cabinet: warfarin, sertraline, atorvastatin, Parol, Advil and an expired cold & flu sachet.
 
-## Deploy
+## Deploy with a server key (optional)
 
-Push to GitHub → import at vercel.com/new → add `ANTHROPIC_API_KEY` → deploy. Open on a phone → *Add to Home Screen*.
+For a public demo where visitors don't need their own key: import the repo at vercel.com/new and add `ANTHROPIC_API_KEY`. The app detects the server and uses it automatically.
+
+`npm run build:static` builds the server-less version into `out/` (used for GitHub Pages and the Android app).
 
 ## Limitations
 

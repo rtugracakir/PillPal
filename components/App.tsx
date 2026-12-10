@@ -5,6 +5,7 @@ import AddMed from "./AddMed";
 import AskView from "./AskView";
 import Share from "./Share";
 import { decodeMeds } from "@/lib/share";
+import { apiFetch, apiStatus, asset, getApiKey, setApiKey } from "@/lib/api";
 import { expiryStatus, formatExpiry } from "@/lib/expiry";
 import { Icon } from "./Icons";
 import { DEMO_MEDS, buildIcs, download, nowHHMM, todayKey, useStored } from "@/lib/client";
@@ -34,6 +35,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [labelState, setLabelState] = useState<Record<string, "loading" | "error">>({});
   const [ai, setAi] = useState<boolean | null>(null);
+  const [serverMode, setServerMode] = useState(true);
   const [explaining, setExplaining] = useState(false);
   const inflight = useRef(new Set<string>());
 
@@ -57,11 +59,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    fetch("/api/status")
-      .then((r) => r.json())
-      .then((d) => setAi(Boolean(d.ai)))
-      .catch(() => setAi(false));
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    apiStatus().then((d) => {
+      setAi(d.ai);
+      setServerMode(d.server);
+    });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register(asset("/sw.js")).catch(() => {});
   }, []);
 
   // ---- FDA labels --------------------------------------------------------
@@ -73,7 +75,7 @@ export default function App() {
       inflight.current.add(ing);
       setLabelState((s) => ({ ...s, [ing]: "loading" }));
       try {
-        const r = await fetch(`/api/label?ingredient=${encodeURIComponent(ing)}`);
+        const r = await apiFetch(`/api/label?ingredient=${encodeURIComponent(ing)}`);
         if (!r.ok) throw new Error();
         const label = (await r.json()) as DrugLabel;
         setLabels((p) => ({ ...p, [ing]: label }));
@@ -107,7 +109,7 @@ export default function App() {
     const todo = findings.filter((f) => !explanations[`${lang}|${f.id}`]);
     if (!todo.length) return;
     setExplaining(true);
-    fetch("/api/explain", {
+    apiFetch("/api/explain", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ lang, meds: meds.map((m) => ({ name: m.name, ingredients: m.ingredients })), findings: todo }),
@@ -144,8 +146,8 @@ export default function App() {
           const body = [m.strength, m.notes].filter(Boolean).join(" · ");
           try {
             const reg = await navigator.serviceWorker?.getRegistration();
-            if (reg) await reg.showNotification(title, { body, icon: "/icon-192.png", tag: key });
-            else new Notification(title, { body, icon: "/icon-192.png" });
+            if (reg) await reg.showNotification(title, { body, icon: asset("/icon-192.png"), tag: key });
+            else new Notification(title, { body, icon: asset("/icon-192.png") });
           } catch {
             /* ignore */
           }
@@ -193,7 +195,7 @@ export default function App() {
     <div className="shell">
       <header className="top noprint">
         <div className="brand">
-          <img src="/icon.svg" alt="" className="brand-mark" />
+          <img src={asset("/icon.svg")} alt="" className="brand-mark" />
           <div>
             <div className="brand-name">Kutu</div>
             <div className="brand-tag">{t.appTagline}</div>
@@ -362,6 +364,8 @@ export default function App() {
             setSharing(true);
           }}
           canShare={meds.length > 0}
+          serverMode={serverMode}
+          onKeySaved={() => apiStatus().then((d) => setAi(d.ai))}
         />
       )}
 
@@ -789,7 +793,7 @@ function ReportView(props: {
       </button>
       <div className="report">
         <div className="row">
-          <img src="/icon.svg" alt="" width={34} height={34} />
+          <img src={asset("/icon.svg")} alt="" width={34} height={34} />
           <h2 className="grow">{t.reportTitle}</h2>
         </div>
         <div className="meta">
@@ -878,8 +882,12 @@ function Settings(props: {
   setLargeText: (v: boolean) => void;
   onShare: () => void;
   canShare: boolean;
+  serverMode: boolean;
+  onKeySaved: () => void;
 }) {
   const { t } = props;
+  const [key, setKey] = useState(() => getApiKey());
+  const [keySaved, setKeySaved] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   return (
     <div className="overlay" onClick={props.onClose} role="dialog" aria-modal="true">
@@ -908,6 +916,23 @@ function Settings(props: {
           <button className="btn block" style={{ marginBottom: 12 }} onClick={props.onShare}>
             <Icon name="family" /> {t.shareTitle}
           </button>
+        )}
+        {!props.serverMode && (
+          <form
+            className="card stack"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setApiKey(key);
+              setKeySaved(true);
+              props.onKeySaved();
+            }}
+          >
+            <div><strong>{t.aiKeyTitle}</strong></div>
+            <p className="small muted" style={{ margin: 0 }}>{t.aiKeyHint}</p>
+            <input className="input" type="password" autoComplete="off" placeholder="sk-ant-…" value={key} onChange={(e) => { setKey(e.target.value); setKeySaved(false); }} />
+            <button className="btn block" type="submit">{keySaved ? `✓ ${t.saved}` : t.save}</button>
+            <a className="small" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">console.anthropic.com ↗</a>
+          </form>
         )}
         <div className="card stack">
           <p className="small muted" style={{ margin: 0 }}>{t.privacy}</p>
